@@ -1,1 +1,236 @@
-<p>projects works!</p>
+<section class="projects-wrapper" [class.projects-wrapper--page]="!embedded">
+  @if (!embedded) {
+    <div class="projects-page-header">
+      <a class="back-link" routerLink="/">← Volver al inicio</a>
+      <div class="section-kicker">Portafolio</div>
+      <h1>Proyectos <em>realizados.</em></h1>
+      <p class="page-intro">
+        Selección de soluciones en automatización con IA, desarrollo web e ingeniería de datos SQL Server.
+      </p>
+    </div>
+  }
+
+  <div class="projects-toolbar" role="region" aria-label="Filtros de proyectos">
+    <div class="filter-pills" role="group" aria-label="Filtrar por categoría">
+      @for (cat of categories; track cat) {
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="selectedCategory() === cat"
+          [attr.aria-pressed]="selectedCategory() === cat"
+          (click)="selectCategory(cat)"
+        >
+          <span>{{ cat }}</span>
+          <small>{{ categoryCounts()[cat] }}</small>
+        </button>
+      }
+    </div>
+
+    <div class="search-box">
+      <label class="sr-only" for="project-search">Buscar proyectos</label>
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.35-4.35"></path>
+      </svg>
+      <input
+        id="project-search"
+        type="search"
+        placeholder="Buscar por tecnología, cliente o título..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="onSearchChange($event)"
+      />
+      @if (searchQuery()) {
+        <button
+          type="button"
+          class="search-clear"
+          aria-label="Limpiar búsqueda"
+          (click)="onSearchChange('')"
+        >
+          ×
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (filteredProjects().length > 0) {
+    <div class="projects-grid">
+      @for (project of filteredProjects(); track project.id) {
+        <article
+          class="project-card"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="'Ver detalles de ' + project.title"
+          (click)="openProject(project)"
+          (keydown.enter)="openProject(project)"
+          (keydown.space)="$event.preventDefault(); openProject(project)"
+        >
+          <div class="project-media">
+            <img [src]="project.image" [alt]="project.title" loading="lazy" />
+            <div class="project-media-overlay">
+              <span class="project-badge">{{ project.category }}</span>
+              <span class="project-num">{{ project.number }}</span>
+            </div>
+          </div>
+
+          <div class="project-body">
+            <div class="project-meta">
+              <span>{{ project.client }}</span>
+              <span>·</span>
+              <span>{{ project.year }}</span>
+            </div>
+            <h3>{{ project.title }}</h3>
+            <p class="project-summary">{{ project.summary }}</p>
+
+            <div class="project-stack">
+              @for (tech of project.stack.slice(0, 4); track tech) {
+                <span>{{ tech }}</span>
+              }
+              @if (project.stack.length > 4) {
+                <span class="stack-more">+{{ project.stack.length - 4 }}</span>
+              }
+            </div>
+
+            <div class="project-footer">
+              <span class="project-cta">Ver caso de estudio <span>→</span></span>
+              @if (project.repoUrl) {
+                <a
+                  class="repo-link"
+                  [href]="project.repoUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Ver repositorio en GitHub"
+                  (click)="$event.stopPropagation()"
+                >
+                  GitHub ↗
+                </a>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="empty-state">
+      <p class="empty-title">No se encontraron proyectos</p>
+      <p class="empty-desc">
+        No hay coincidencias para "{{ searchQuery() }}" en {{ selectedCategory() }}.
+      </p>
+      <button type="button" class="button-reset" (click)="resetFilters()">
+        Restablecer filtros
+      </button>
+    </div>
+  }
+</section>
+
+@if (activeProject(); as project) {
+  <div
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="'modal-title-' + project.id"
+    (click)="closeProject()"
+  >
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-topbar">
+        <div class="modal-kicker">
+          <span>{{ project.number }}</span>
+          <span>/</span>
+          <span>{{ project.category }}</span>
+          <span>·</span>
+          <span>{{ project.year }}</span>
+        </div>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Cerrar detalle del proyecto"
+          (click)="closeProject()"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="modal-hero">
+        <img [src]="project.image" [alt]="project.title" />
+      </div>
+
+      <div class="modal-content">
+        <h2 [id]="'modal-title-' + project.id">{{ project.title }}</h2>
+        <p class="modal-subtitle">{{ project.subtitle }}</p>
+
+        <div class="modal-facts">
+          <div>
+            <small>Cliente / Contexto</small>
+            <strong>{{ project.client }}</strong>
+          </div>
+          <div>
+            <small>Rol desempeñado</small>
+            <strong>{{ project.role }}</strong>
+          </div>
+        </div>
+
+        <div class="modal-columns">
+          <div class="modal-block">
+            <h4>El reto</h4>
+            <p>{{ project.challenge }}</p>
+          </div>
+          <div class="modal-block">
+            <h4>La solución</h4>
+            <p>{{ project.solution }}</p>
+          </div>
+        </div>
+
+        <div class="modal-impact">
+          <h4>Impacto y resultados</h4>
+          <ul>
+            @for (item of project.impact; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+
+        <div class="modal-stack-section">
+          <h4>Tecnologías utilizadas</h4>
+          <div class="project-stack">
+            @for (tech of project.stack; track tech) {
+              <span>{{ tech }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <div class="modal-nav">
+            <button type="button" class="nav-btn" (click)="navigateModal(-1)">
+              ← Anterior
+            </button>
+            <button type="button" class="nav-btn" (click)="navigateModal(1)">
+              Siguiente →
+            </button>
+          </div>
+
+          <div class="modal-links">
+            @if (project.repoUrl) {
+              <a
+                class="button-primary"
+                [href]="project.repoUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ver código en GitHub ↗
+              </a>
+            }
+            @if (project.liveUrl) {
+              <a
+                class="button-primary"
+                [href]="project.liveUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ver demo ↗
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
